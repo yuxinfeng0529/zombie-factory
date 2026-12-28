@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>像素画板</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;background:#101216;color:#ecf1fa;font:15px system-ui,sans-serif}
+main{width:min(90vw,65vh,460px);margin:20px auto}header,footer,#colors{display:flex;align-items:center;gap:8px;justify-content:space-between}
+h1{font-size:21px}small{color:#abb8c9}canvas{width:100%;display:block;touch-action:none;cursor:crosshair;image-rendering:pixelated}
+button{border:0;color:inherit;background:#252c36;border-radius:7px;min-height:34px;padding:0 12px;cursor:pointer}button:disabled{opacity:.5}#colors{margin:16px 0}
+#colors button{flex:1;padding:0}button[aria-pressed=true]{outline:2px solid white;outline-offset:3px}
+</style>
+<body>
+<main>
+<header><h1>像素画板</h1><small>16 × 16</small></header>
+<canvas id="board" width="512" height="512" aria-label="绘图区域"></canvas>
+<div id="colors" aria-label="选择画笔颜色"></div>
+<footer><small>拖动画笔上色</small><button id="undo" disabled>撤销</button><button id="clear">清空</button></footer>
+</main>
+<script>
+const board=document.getElementById('board'),ctx=board.getContext('2d')
+const undo=document.getElementById('undo'),colors=document.getElementById('colors')
+const palette=['#222939','#e8edff','#ff7f8e','#ffe391','#b7fa6f','#65c4fe','#be94fc']
+const historyStack=[]
+let cells=Array(256).fill(0),ink=1,previous=null,active=null
+palette.forEach((color,i)=>{
+  const btn=document.createElement('button')
+  btn.id='color'+i
+  btn.style.backgroundColor=color
+  btn.setAttribute('aria-label',['底色','白色','红色','黄色','绿色','蓝色','紫色'][i])
+  btn.setAttribute('aria-pressed',i===ink)
+  btn.onclick=()=>{
+    colors.children[ink].setAttribute('aria-pressed',false)
+    ink=i
+    btn.setAttribute('aria-pressed',true)
+  }
+  colors.append(btn)
+})
+function render(){
+  ctx.fillStyle='#343c50'
+  ctx.fillRect(0,0,512,512)
+  cells.forEach((c,i)=>{
+    ctx.fillStyle=palette[c]
+    ctx.fillRect(i%16*32,Math.floor(i/16)*32,31,31)
+  })
+  undo.disabled=!historyStack.length
+}
+function remember(){
+  historyStack.push(cells.slice())
+  if(historyStack.length>100)historyStack.shift()
+}
+function draw(e){
+  if(active!==e.pointerId)return
+  const rect=board.getBoundingClientRect()
+  const cell=n=>Math.max(0,Math.min(15,Math.floor(n*16)))
+  const x=cell((e.clientX-rect.x)/rect.width),y=cell((e.clientY-rect.y)/rect.height)
+  const [a,b]=previous||[x,y],count=Math.max(1,Math.abs(x-a),Math.abs(y-b))
+  for(let i=0;i<=count;i++){
+    cells[Math.round(a+(x-a)*i/count)+16*Math.round(b+(y-b)*i/count)]=ink
+  }
+  previous=[x,y]
+  render()
+}
+board.onpointerdown=e=>{
+  if(active!==null||e.button!==0)return
+  board.setPointerCapture(e.pointerId)
+  remember()
+  active=e.pointerId
+  draw(e)
+}
+board.onpointermove=draw
+board.onlostpointercapture=()=>{active=null;previous=null}
+undo.onclick=()=>{if(historyStack.length)cells=historyStack.pop();render()}
+document.getElementById('clear').onclick=()=>{remember();cells.fill(0);render()}
+render()
+</script>
+</body>
+</html>

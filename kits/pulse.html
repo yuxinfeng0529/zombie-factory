@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{TITLE}}</title>
+<style>
+:root{--accent:{{ACCENT}}}
+*{box-sizing:border-box}
+body{margin:0;background:#f7f4eb;color:#1b1b19;font:600 15px Arial,system-ui,sans-serif}
+main{margin:auto;width:min(90vw,105vh);min-height:100svh;display:flex;flex-direction:column;justify-content:center;gap:clamp(10px,3vh,42px);padding:4vh 0}
+header,nav,footer,aside{display:flex;align-items:center;justify-content:space-between}
+header{border-top:4px solid;padding-top:12px;gap:16px}
+h1{display:flex;align-items:center;font-size:clamp(17px,3.8vmin,36px);margin:0;line-height:1.1;min-width:0}
+h1:before{content:'';flex:none;width:.95em;height:.95em;background:repeating-linear-gradient(90deg,var(--accent) 0 18%,transparent 18% 27%);transform:skew(-15deg);margin:0 .4em 0 .1em}
+h1 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+small{font:600 clamp(10px,1.7vmin,15px) monospace;white-space:nowrap}
+button{color:inherit;background:none;font:inherit;cursor:pointer;border:none;padding:0}
+button:active{transform:translateY(1px)}
+nav{gap:6px}
+nav button{padding:10px 0;border-bottom:2px solid #d0cbc0;color:#706f6a;flex:1;font-size:clamp(13px,2vmin,20px)}
+nav button:hover{color:#181815}
+nav [aria-pressed=true]{border-color:var(--accent);color:#181815}
+time{pointer-events:none;display:block;text-align:center;font-weight:700;font-variant-numeric:tabular-nums;font-size:min(32vw,36vh);letter-spacing:-.032em;text-indent:-.032em;line-height:.87}
+#stripe{display:flex;gap:0.48%;align-items:center;height:min(26vw,16vh);transform:skew(-7deg);margin:0 1.5%}
+i{flex:1;background:var(--accent);height:var(--h);transition:background .2s}
+i.past{background:#d6d2c8}
+.running i{animation:beat 1.8s ease-in-out infinite;animation-delay:var(--delay)}
+@keyframes beat{50%{transform:scaleY(.44)}}
+aside{font:600 clamp(11px,1.75vmin,17px) monospace;margin-top:10px}
+footer{gap:10px}
+footer button{height:clamp(46px,8vh,75px);font-size:clamp(15px,2.3vmin,24px)}
+#toggle{background:#1b1b19;color:white;flex:3}
+#toggle:hover{background:#383833}
+#reset{border:2px solid;flex:1}
+#reset:hover{background:#e7e4de}
+@media (prefers-reduced-motion:reduce){.running i{animation:none}}
+@media(max-height:490px){main{width:min(90vw,128vh);gap:2.5vh}header{padding-top:6px}time{font-size:min(31vw,33vh)}#stripe{height:11vh}nav button{padding:5px 0}}
+</style>
+</head>
+<body>
+<main>
+<header><h1><span>{{TITLE}}</span></h1><small>已专注 <strong>00</strong> 轮</small></header>
+<nav aria-label="计时模式"><button data-min="25">番茄专注</button><button data-min="5">短休</button><button data-min="15">长休</button></nav>
+<time role="timer">25:00</time>
+<div><div id="stripe" aria-hidden="true"></div><aside><span id="status" aria-live="polite">准备专注</span><span id="progress">00%</span></aside></div>
+<footer><button id="toggle">开始</button><button id="reset">重置</button></footer>
+</main>
+<script>
+const modes=[...document.querySelectorAll('nav button')],clock=document.querySelector('time')
+const toggle=document.querySelector('#toggle'),stripe=document.querySelector('#stripe'),label=document.querySelector('#status')
+const bars=Array.from({length:60},(_,i)=>{
+  const bar=document.createElement('i')
+  bar.style.setProperty('--h',16+84*Math.abs(Math.sin(i*.17)*Math.cos(i*.056))+'%')
+  bar.style.setProperty('--delay',-i*.07+'s')
+  return stripe.appendChild(bar)
+})
+const fmt=n=>String(n).padStart(2,'0')
+let mode,total,remaining,until,interval=0,count=0
+function render(){
+  const secs=Math.ceil(remaining/1000),done=1-remaining/total
+  clock.textContent=fmt(Math.floor(secs/60))+':'+fmt(secs%60)
+  document.querySelector('#progress').textContent=fmt(Math.floor(done*100))+'%'
+  bars.forEach((bar,i)=>bar.classList.toggle('past',i+1<=done*60))
+}
+function controls(){
+  stripe.classList.toggle('running',!!interval)
+  toggle.textContent=interval?'暂停':!remaining?'再来一轮':remaining===total?'开始':'继续'
+  const verb=mode===modes[0]?'专注':'休息'
+  label.textContent=interval?verb+'中':!remaining?verb+'结束':remaining===total?'准备'+verb:'已暂停'
+}
+function stop(){
+  clearInterval(interval);interval=0;controls()
+}
+function reset(next){
+  mode=next
+  total=remaining=Number(mode.dataset.min)*60000
+  modes.forEach(m=>m.setAttribute('aria-pressed',String(m===mode)))
+  stop();render()
+}
+function tick(){
+  remaining=Math.max(0,until-Date.now())
+  if(!remaining){
+    if(mode===modes[0])document.querySelector('strong').textContent=fmt(++count)
+    stop()
+  }
+  render()
+}
+toggle.onclick=()=>{
+  if(interval){tick();stop();return}
+  if(!remaining)remaining=total
+  until=Date.now()+remaining
+  interval=setInterval(tick,200);controls();render()
+}
+modes.forEach(m=>m.onclick=()=>{if(m!==mode)reset(m)})
+document.querySelector('#reset').onclick=()=>reset(mode)
+document.onvisibilitychange=()=>{if(interval)tick()}
+reset(modes[0])
+</script>
+</body>
+</html>

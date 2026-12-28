@@ -1,0 +1,14 @@
+{
+  "name": "zombie-factory",
+  "version": "0.1.0",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "browser": "playwright-core install chromium --only-shell",
+    "test": "python3 -B -m unittest discover -s tests && node tests/check-chat.cjs && node tests/check-board.cjs && python3 -B tests/check-artifacts.py"
+  },
+  "devDependencies": {
+    "playwright-core": "1.56.1"
+  }
+}

@@ -1,0 +1,202 @@
+/* 群聊沿用看板的像素角色和主题。 */
+#main.chatting{container:room / inline-size}
+#main.chatting>:not(#chat){display:none}
+body:has(#main.chatting) #pause{display:none}
+body:has(#main.chatting) .switch [aria-pressed=true]:not(#chatTab):not(:hover){background:transparent;color:var(--muted)}
+.switch #chatTab[aria-pressed=true]{background:#283421;color:var(--green)}
+#chat{height:calc(100dvh - 108px);min-height:465px;margin:18px auto;width:100%;max-width:1540px;display:grid;grid-template-columns:clamp(216px,20vw,290px) minmax(0,1fr);border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#121418}
+.chatSide,.chatRoom{min-height:0;min-width:0;display:flex;flex-direction:column}
+.chatSide{background:#17191d;border-right:1px solid var(--line)}
+.roomHead,.chatSideTitle,.chatTools,.messageInfo,.chatHint,.chatTools label,.chatIdeas button{display:flex;gap:10px;align-items:center}
+.roomHead,.chatSideTitle{min-height:64px;padding:0 24px;border-bottom:1px solid var(--line)}
+.roomHead h2,.chatSideTitle h2{font-size:16px}
+#managerCount{font:12px var(--mono);border-radius:5px;background:#2a2d33;color:#c4c8d3;padding:2px 6px}
+#chatStatus,.chatSide p,.chatHint,.messageInfo,#chatLatest{font-size:12px;color:var(--muted)}
+#chatGrip{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+#chatGrip h2{white-space:nowrap}
+#chatStatus{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.roomHead{gap:5px}
+.roomHead button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:32px;height:32px;padding:0 7px;border-radius:7px;color:#c1c8d2;font-size:13px}
+.roomHead button:hover,.roomHead button:focus-visible{background:#30353e;color:var(--green)}
+.roomHead #chatClose:hover{background:#472d32;color:#ffb8b8}
+#chatLatest:hover,.messageInfo button:hover{color:var(--green)}
+#roster{padding:12px;flex:1;overflow:auto}
+#roster button{display:flex;align-items:center;gap:13px;width:100%;text-align:left;padding:11px 12px;border-radius:10px;border:1px solid transparent;margin-bottom:4px;font-weight:600}
+#roster button:hover,.chatIdeas button:hover{background:#24272e}
+#roster button[aria-pressed=true]{background:#242d1d;border-color:#445735;color:var(--green)}
+#roster button>span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#roster small{font-size:12px;color:var(--muted);font-weight:400;display:block;margin-top:2px}
+#roster small[data-state]:before,.chatAnswer:empty:before{content:"";display:inline-block;vertical-align:2px;border-radius:50%;width:6px;height:6px;background:#8f96a5;margin-right:6px}
+#roster small[data-state=idle]:before{background:var(--green)}
+#roster small[data-state=busy]:before{background:var(--orange)}
+#roster small[data-state=blocked]:before{background:#ff8787}
+.managerFace{display:inline-grid;place-items:center;flex:none;width:38px;height:38px;border-radius:10px;background:#101217;color:var(--green)}
+.managerFace canvas{width:31px;height:31px}
+.autoFace{background:#344326}
+.chatSide p{margin:0 20px 20px;line-height:1.8}
+#conversation{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable both-edges;outline-offset:-3px}
+.chatWelcome,.chatTurn,#chatForm{width:min(870px,92%);margin:auto}
+.chatWelcome{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 0}
+.buddyTeam{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin-bottom:18px;position:relative}
+.buddyTeam:before{content:'';position:absolute;inset:-28px -66px -17px;background:radial-gradient(#464d55 1px,transparent 1.3px) 0 0/10px 10px;mask-image:radial-gradient(ellipse,#000 10%,transparent 71%)}
+.buddyTeam .managerFace{background:transparent;width:44px;height:50px;filter:drop-shadow(0 6px 8px #0005)}
+.buddyTeam canvas{width:44px;height:44px}
+.buddyTeam .managerFace:nth-child(2),.buddyTeam .managerFace:nth-child(2) canvas{width:64px;height:64px}
+.chatWelcome h2{font-size:clamp(20px,2vw,27px);letter-spacing:.4px}
+.chatWelcome p{font-size:14px;color:#aeb3bd;line-height:1.8;margin:10px 0 24px}
+.chatIdeas{width:min(360px,100%);display:grid;gap:8px}
+.chatIdeas button{border-radius:9px;padding:11px 14px;text-align:left;justify-content:space-between;color:#d5d8df;font-size:13px;border:1px solid #32353b;background:#1a1c21}
+.chatIdeas svg{flex:none;color:var(--muted)}
+.chatTurn{padding:24px 0 8px}
+.myMessage{display:flex;flex-direction:column;align-items:flex-end}
+.messageInfo{margin-bottom:6px;gap:9px}
+.chatContext{font-size:11px;white-space:nowrap;color:#98b5d4}
+.messageInfo b{font-size:14px;color:#ebedf2}
+.messageInfo em{border:1px solid #393f4c;border-radius:4px;padding:0 5px;color:#aacaff;font-style:normal}
+.myBubble,.chatAnswer{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;font-size:15px}
+.myBubble{max-width:86%;padding:10px 16px;background:#303f25;color:#e0f9c7;border:1px solid #425633;border-radius:13px 3px 13px 13px}
+.managerMessage{display:flex;align-items:flex-start;gap:13px;margin:22px 0 13px}
+.managerMessage>div{min-width:0}
+.chatAnswer{color:#e1e5eb}
+.chatAnswer code{font:13px/1.8 var(--mono);background:#262a31;border-radius:4px;padding:2px 4px}
+.managerMessage:not([data-state=completed]) .chatAnswer{font-size:13px;color:var(--muted)}
+.managerMessage:is([data-state=running],[data-state=sending]) .chatAnswer{color:var(--green)}
+.managerMessage:is([data-state=error],[data-state=blocked],[data-state=uncertain]) .chatAnswer,.chatWarning{color:#ffbf84!important}
+@media(prefers-reduced-motion:no-preference){
+ .managerMessage[data-state=running] canvas{animation:jump 1.1s steps(8) infinite}
+ .buddyTeam .managerFace:nth-child(2) canvas{animation:jump 1.9s steps(12) infinite}
+}
+#chatForm{padding:14px 0 18px}
+.composeChat{padding:14px 16px 12px;border:1px solid #3a3f49;background:#1b1e24;border-radius:14px;box-shadow:0 5px 24px #0002}
+.composeChat:focus-within{border-color:#849c67}
+#chatText{margin:0;padding:0 1px;min-height:55px;max-height:160px;border:0;background:transparent;outline:none;resize:none;font-size:15px;field-sizing:content}
+#chatTarget{font-size:13px;color:var(--green);background:#2b3622;border-radius:6px;max-width:36%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:5px 9px}
+.chatTools label{font-size:13px;gap:6px;color:#c9ced7;cursor:pointer;white-space:nowrap;margin:0}
+#chatReview{width:15px;height:15px;accent-color:var(--green);margin:0}
+#chatSend{padding:7px 16px}
+#charCount{color:var(--muted)}
+.chatHint{margin:9px 4px 0;justify-content:space-between}
+@media(max-width:1120px){.brand span,#connection{display:none}.switch button{padding-inline:9px}}
+@media(max-width:895px){.switch svg{display:none}.bar{gap:5px}.switch button{padding-inline:7px}.actions .btn{padding-inline:9px}}
+@media(max-width:760px){
+ .bar{flex-wrap:wrap;justify-content:space-between;height:auto;padding:12px 0 9px;row-gap:12px}
+ .switch{order:3;width:100%;padding:3px}
+ .switch button{flex:1;padding-inline:4px}
+}
+@container room (max-width:760px){
+ #chat{margin:8px 0;height:calc(100dvh - 124px);min-height:365px;grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr);border-radius:12px}
+ .chatSideTitle,.chatSide p,.chatHint span+span,#charCount{display:none}
+ .chatSide{border:0;border-bottom:1px solid var(--line)}
+ #roster{display:flex;gap:5px;flex:auto;padding:8px}
+ #roster button{margin:0;flex:none;width:auto;padding:5px 8px;gap:6px;font-size:13px}
+ #roster small{margin:0;font-size:11px}
+ .managerFace{width:28px;height:30px}
+ .managerFace canvas{width:26px;height:26px}
+ .roomHead{min-height:48px;padding:0 8px;gap:2px}
+ .roomHead h2{font-size:14px}
+ #chatStatus,#chatLatest,.chatHint{font-size:11px}
+ .chatWelcome{padding:17px 0}
+ .buddyTeam{margin-bottom:10px}
+ .chatWelcome p{margin:7px 0 14px;font-size:13px}
+ .chatIdeas button{padding:8px;font-size:12px}
+ #chatForm{padding:8px 0}
+ .composeChat{padding:9px}
+ #chatText{min-height:42px;max-height:84px;font-size:16px}
+ .chatTools{gap:6px}
+ .chatTools label,#chatTarget{font-size:12px}
+ #chatSend{padding:6px 10px;font-size:13px}
+ .chatHint{margin-top:5px}
+ .managerMessage{gap:8px}
+ .chatAnswer,.myBubble{font-size:14px}
+}
+@container room (max-width:560px){
+ #chatGrip{flex-direction:column;align-items:flex-start;gap:0;overflow:hidden}
+ #chatStatus{max-width:100%}
+ #chatLatest span{display:none}
+ #chatLatest{font-size:17px}
+ #chatSize span{display:none}
+ .messageInfo{flex-wrap:wrap;gap:4px 8px}
+ .messageInfo b{overflow-wrap:anywhere}
+ #conversation{scrollbar-gutter:auto;scrollbar-width:thin}
+ #roster{scrollbar-width:thin;scrollbar-color:#3e4652 transparent;overscroll-behavior:contain}
+ .chatHint{line-height:1.5}
+}
+#chat.chatFloat{
+ position:fixed;z-index:40;margin:0;min-height:0;width:410px;height:min(568px,72dvh);container:room / size;
+ grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;
+ border:1px solid #48515a;border-radius:16px;box-shadow:0 16px 55px #0009,0 3px 14px #0006;
+}
+.chatFloat .chatRoom{display:contents}
+.chatFloat .roomHead,.chatFloat .chatSide,.chatFloat #conversation,.chatFloat #chatForm{grid-column:1/-1}
+#chat:not(.chatFloat) :is([data-resize],#chatReset){display:none}
+.chatFloat [data-resize]{position:absolute;z-index:2;touch-action:none;user-select:none}
+.chatFloat [data-resize=n],.chatFloat [data-resize=s]{left:20px;right:20px;height:6px;cursor:ns-resize}
+.chatFloat [data-resize=e],.chatFloat [data-resize=w]{top:20px;bottom:20px;width:5px;cursor:ew-resize}
+.chatFloat [data-resize^=n]{top:0}
+.chatFloat [data-resize^=s]{bottom:0}
+.chatFloat [data-resize$=e]{right:0}
+.chatFloat [data-resize$=w]{left:0}
+.chatFloat [data-resize]:is([data-resize=nw],[data-resize=se],[data-resize=ne],[data-resize=sw]){width:22px;height:22px;cursor:nesw-resize}
+.chatFloat [data-resize]:is([data-resize=nw],[data-resize=se]){cursor:nwse-resize;color:#929ea8}
+.chatFloat [data-resize=nw]:before,.chatFloat [data-resize=se]:before{
+ content:'';position:absolute;inset:2px;clip-path:polygon(0 0,100% 0,0 100%);
+ background:linear-gradient(135deg,transparent 34%,currentColor 35% 40%,transparent 41% 48%,currentColor 49% 54%,transparent 55%)
+}
+.chatFloat [data-resize=se]:before{transform:rotate(180deg)}
+.chatFloat [data-resize]:is(:hover,.dragging){color:var(--green)}
+.chatFloat[data-dimensions]:after{
+ content:attr(data-dimensions);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+ border:1px solid #495244;border-radius:8px;background:#121619ec;padding:6px 10px;color:var(--green);
+ font:13px var(--mono);pointer-events:none
+}
+.chatFloat .roomHead{grid-row:1;background:#1d2127;border-top:2px solid #a9e969;min-height:54px}
+.chatFloat #chatGrip{position:relative;padding:5px 0 5px 22px;cursor:grab;touch-action:none;user-select:none}
+.chatFloat #chatGrip:focus-visible{outline:2px solid var(--green);border-radius:6px}
+.chatFloat #chatGrip.dragging{cursor:grabbing}
+.chatFloat #chatGrip:before{content:'';position:absolute;left:3px;top:50%;transform:translateY(-50%);width:12px;height:20px;background:radial-gradient(circle,#939da9 1px,transparent 1.5px) 0 0/6px 6px}
+.chatFloat .chatSide{grid-row:2}
+.chatFloat #conversation{grid-row:3}
+.chatFloat #chatForm{grid-row:4;width:100%;padding:8px 12px 10px;background:#17191d;border-top:1px solid var(--line)}
+.chatFloat .chatWelcome{padding:14px 0}
+.chatFloat .chatWelcome p{display:none}
+.chatFloat .chatWelcome h2{font-size:16px;margin:0 0 12px}
+.chatFloat .buddyTeam{margin-bottom:5px}
+.chatFloat .buddyTeam .managerFace,.chatFloat .buddyTeam .managerFace canvas{width:36px;height:36px}
+.chatFloat .buddyTeam .managerFace:nth-child(2),.chatFloat .buddyTeam .managerFace:nth-child(2) canvas{width:48px;height:48px}
+.chatFloat .chatTurn{padding:14px 0 3px}
+.chatFloat .managerMessage{margin:14px 0 8px}
+.chatFloat .myBubble{padding:7px 12px}
+.chatFloat #roster button{max-width:72%}
+.chatFloat #roster [data-manager=auto] small{display:none}
+@container room (width>760px){
+ .chatFloat .chatSide{grid-area:2/1/-1/2;width:200px}
+ .chatFloat #conversation,.chatFloat #chatForm{grid-column:2}
+ .chatFloat #roster button{max-width:100%}
+ .chatFloat .chatSide p,.chatFloat .chatSideTitle,.chatFloat .chatHint span+span{display:none}
+ .chatFloat #chatText{max-height:84px}
+}
+@container room (max-height:355px){
+ .chatFloat .roomHead{min-height:40px}
+ .chatFloat #chatGrip{padding-block:2px}
+ .chatFloat #chatStatus,.chatFloat #roster small,.chatFloat .buddyTeam{display:none}
+ .chatFloat #roster{padding:3px 6px}
+ .chatFloat #roster button{padding:1px 6px}
+ .chatFloat #chatForm{padding:4px 8px}
+ .chatFloat .composeChat{padding:4px 6px}
+ .chatFloat #chatText{min-height:26px;max-height:42px}
+}
+#chatDock{
+ position:fixed;right:16px;bottom:max(16px,env(safe-area-inset-bottom));z-index:40;
+ display:flex;align-items:center;gap:9px;padding:11px 16px;border-radius:24px;
+ background:#21272a;color:#edf3e6;border:1px solid #5b7049;box-shadow:0 5px 24px #0008;font-weight:600;
+}
+#chatDock svg{color:var(--green)}
+#chatDock:hover{background:#303b32;border-color:var(--green)}
+#chatUnread{border-radius:12px;padding:2px 8px;font-size:12px;color:#152108;background:var(--green)}
+@media(max-width:580px){
+ #chat.chatFloat{height:min(515px,62dvh)}
+}
+@media(max-height:560px){
+ #chat.chatFloat{height:calc(100dvh - 48px)}
+}
+@media(max-height:700px){.chatWelcome .buddyTeam,.chatWelcome p,.chatIdeas button:nth-child(3){display:none}.chatWelcome h2{margin-bottom:10px}}

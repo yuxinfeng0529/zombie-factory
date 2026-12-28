@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zombie · 软件工厂</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect rx='6' width='32' height='32' fill='%23bcff66'/%3E%3Cpath d='M6 7H26V13H22V17H18V21H26V26H6V20H10V16H14V12H6Z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/dashboard.css">
+<link rel="stylesheet" href="/chat.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<div class="brand"><svg width="36" height="36" viewBox="0 0 32 32" aria-hidden="true"><rect rx="7" width="32" height="32" fill="#bdff71"/><path fill="#141712" d="M6 7H26V12H22V16H18V20H14V21H26V26H6V20H10V16H14V12H6Z"/></svg><b>Zombie</b><span>软件工厂</span></div>
+<nav class="line switch" aria-label="工厂视图" id="switch" hidden>
+<button id="overviewTab" aria-pressed="true">运行总览</button><button id="lineTab" aria-pressed="false">工单流水线</button><button id="chatTab" aria-pressed="false" aria-controls="chat" title="打开经理群聊画中画">经理群聊</button>
+</nav>
+<div class="actions"><span id="connection" class="line muted">正在连接</span><button id="pause" class="btn" title="仅暂停工厂派单，不影响 Codex 会话">暂停派单</button><button class="btn primary" id="create">＋ 新建任务</button></div>
+</div></header>
+<main class="wrap" id="main" hidden>
+<button id="chatDock" hidden aria-controls="chat" title="展开经理群聊"><span>经理群聊</span><b id="chatUnread" aria-live="polite" hidden></b></button>
+<section id="chat" hidden aria-label="经理群聊">
+  <aside class="chatSide">
+    <div class="chatSideTitle"><h2>项目经理</h2><span id="managerCount"></span></div>
+    <div id="roster" aria-label="选择主办经理"></div>
+    <p>点名字指定主办，也可以在消息里用 @ 点名。经理忙时消息会排队。</p>
+  </aside>
+  <div class="chatRoom">
+    <div class="roomHead">
+      <div id="chatGrip"><h2>经理群聊</h2><span id="chatStatus" role="status">正在连接</span></div>
+      <button id="chatLatest" title="跳到最新消息" aria-label="跳到最新消息"><span>最新消息</span> ↓</button>
+      <button id="chatMin" title="收起群聊" aria-label="收起群聊"></button>
+      <button id="chatSize" title="展开大窗" aria-label="展开大窗"></button>
+      <button id="chatClose" title="关闭群聊" aria-label="关闭群聊"></button>
+    </div>
+    <div id="conversation" role="log" aria-label="工厂对话" tabindex="0"></div>
+    <form id="chatForm">
+      <div class="composeChat">
+        <textarea id="chatText" maxlength="2000" rows="2" aria-label="发送给项目经理" placeholder="说说你的目标，或输入 @ 点名经理…"></textarea>
+        <div class="chatTools"><span id="chatTarget"></span>
+          <label title="主办回复后，另一位经理只读检查结果"><input id="chatReview" type="checkbox">交叉复核</label>
+          <span class="space"></span><small id="charCount"></small>
+          <button type="submit" class="btn primary" id="chatSend" disabled>发送</button>
+        </div>
+      </div>
+      <div class="chatHint"><span id="chatHint" role="status">消息会发到真实会话，执行会使用 Codex 额度。</span><span>Enter 发送 · Shift + Enter 换行</span></div>
+    </form>
+  </div>
+</section>
+<section id="overview" aria-label="工厂运行总览">
+  <div class="insights">
+    <div id="metrics"></div>
+    <section id="mosaic" class="panel">
+      <div class="chartTitle"><b>Codex 轮次</b><small id="cellInfo">每格 1 轮</small><span class="space"></span><span id="legend"></span></div>
+      <div class="gridBox"><canvas id="heat" tabindex="0" aria-label="按开始时间排列，方向键选轮次，回车查会话"></canvas></div>
+    </section>
+    <section class="panel trend">
+      <div class="chartTitle"><b>每日运行</b><small id="peak"></small><span class="space"></span><small id="period"></small></div>
+      <div id="daily"></div>
+    </section>
+    <div class="library">
+      <div class="line searchBar"><input type="search" id="lookup" placeholder="查找会话或子代理" aria-label="查找会话或子代理">
+        <div class="line" id="types"><button data-type="all" aria-pressed="true">全部 <span id="matchCount"></span></button><button data-type="running">运行中</button><button data-type="main">主会话</button><button data-type="agents">子代理</button></div>
+      </div>
+      <div class="panel directory"><div class="regHead"><span>会话 / 代理</span><span>归属</span><span>最近活动</span><span>状态</span></div><div id="registry"></div></div>
+    </div>
+  </div>
+  <div class="activitySide">
+    <div class="line playHead">
+      <h2>运行看板</h2><small id="openCount"></small><span class="space"></span>
+      <button class="miniBtn" id="runHistory" disabled>回放</button>
+      <input type="range" aria-label="轮次回放进度" id="scrub" min="0" max="100" step="0.1" value="100" disabled>
+      <button class="miniBtn" id="realTime" hidden>回到实时</button>
+      <select id="range" aria-label="统计范围"><option value="7">近 7 天</option><option value="30" selected>近 30 天</option></select>
+    </div>
+    <div id="activity" class="lanes"></div>
+  </div>
+</section>
+<section id="sessions">
+<div class="sectionHead"><h1>Codex 会话</h1><span class="line muted" id="sessionSummary"><span id="sessionTotal">正在同步</span><span id="sessionStamp" title="本机工作区 · 上次读取成功的时间"></span></span><span class="space"></span><button class="quiet" id="sessionsMore" disabled>全部会话</button></div>
+<div id="sessionRail"></div>
+</section>
+<section class="factory"><div class="sectionHead"><h2 id="factoryTitle">工厂工位</h2><span id="live" class="line"></span><span class="space"></span><button id="playAll" class="quiet">回放全部</button><button id="replay" class="quiet">回放最近任务</button></div>
+<div id="player" hidden><div class="line">
+<button class="miniBtn" id="playToggle"></button><span id="frameTitle"></span>
+<input id="seek" type="range" min="0" value="0" aria-label="工位事件">
+<select id="speed" aria-label="回放速度"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
+<button id="exitReplay" class="quiet">退出回放</button></div><div id="replayTitle"></div></div>
+<div id="flowWork" hidden>
+  <div id="pipeline" class="lanes"></div>
+  <div id="stepper" class="panel"></div>
+</div>
+<div id="crew"></div>
+</section>
+<div class="lower">
+<section id="board">
+<div class="sectionHead"><h2>工厂任务</h2><span id="count" class="counter"></span><span class="space"></span>
+<div class="group"><button id="list" title="列表视图" aria-label="列表视图"></button><button id="kanban" title="分栏视图" aria-label="分栏视图"></button></div>
+</div>
+<div id="filters"></div>
+<div id="jobs"></div>
+<details id="examples" hidden>
+<summary>示例作品</summary>
+<div class="rows" id="exampleList"></div>
+<button class="quiet" id="playExamples">回放示例</button>
+</details>
+</section>
+<aside>
+<div class="sectionHead"><h2>工单日志</h2><span class="space"></span><button class="quiet" id="allLogs">查看全部</button></div>
+<div id="events"></div>
+</aside>
+</div>
+<footer><span class="line" id="engine">Codex CLI</span><span>单页应用工作区 · 交付前需人工验收</span></footer>
+</main>
+<section id="auth" hidden><h2>连接到你的工厂</h2><p>请使用带访问码的完整链接打开，或粘贴访问码。</p>
+<form id="connect"><input required id="code" autocomplete="off" type="password" aria-label="工厂访问码" placeholder="工厂访问码"><button class="btn primary">连接</button></form></section>
+
+<dialog id="compose">
+<form id="editor">
+<div class="modalbar"><h2 id="newTitle">新建任务</h2><button class="close" type="button" aria-label="关闭"></button></div>
+<div class="body">
+<div class="tabs" id="modes"><button type="button" data-kind="ai">Codex 协作</button><button type="button" data-kind="orbit">本地模板</button></div>
+<div id="choices"></div>
+<label>任务名称<input id="name" maxlength="48" placeholder="例如，像素画板" required autocomplete="off"></label>
+<div id="ai">
+<label><span id="briefLabel">开发需求</span><textarea id="brief" rows="5" maxlength="1500" placeholder="描述一个能在浏览器离线运行的网页工具或小游戏，以及你想怎么验收。"></textarea></label>
+<div id="ideas" class="line"></div>
+<p class="tip">项目经理拆分需求，界面和交互并行开发，最后独立审查。每单最多调用 4 次 Codex，会使用本机账号额度。请勿输入密钥或隐私信息。</p>
+</div>
+<div id="local" hidden>
+<label class="pick">主题色<input id="color" type="color" value="#60f5c9"><span id="hex"></span></label>
+<p class="tip" id="kitDesc"></p>
+</div>
+<p class="warn" id="formErr" role="alert"></p>
+</div>
+<div class="modalfoot"><button class="btn" type="button" id="discard">取消</button><button class="btn primary" id="submit">发布任务</button></div>
+</form>
+</dialog>
+
+<dialog id="ticket">
+<div class="modalbar"><span id="number"></span><h2 id="jobName"></h2><span id="badge"></span><button id="expand" class="quiet" aria-label="放大预览" title="放大预览"></button><button class="close" aria-label="关闭"></button></div>
+<div class="tabs" id="views"></div>
+<div id="fileNotice" hidden>
+  <span id="fileMessage" role="alert"></span>
+  <button id="reloadArtifact" class="miniBtn">重载作品</button>
+</div>
+<div id="inside">
+  <div id="workPane"></div>
+  <section id="checkReport" aria-label="自测报告" hidden></section>
+</div>
+<div id="controls" class="modalfoot"></div>
+</dialog>
+<dialog id="sessionDialog" aria-labelledby="sessionTitle">
+<div class="modalbar"><button id="backSessions" class="quiet" aria-label="返回全部会话" hidden></button><h2 id="sessionTitle">本机 Codex 会话</h2><button class="close" aria-label="关闭"></button></div>
+<p class="tip">当前工作区 · 只读同步。点击会话查看子代理和最近一次运行时间。</p>
+<div id="sessionList"></div>
+</dialog>
+<dialog id="history"><div class="modalbar"><h2>工单日志</h2><button class="close" aria-label="关闭"></button></div><div id="fullLog"></div></dialog>
+<output id="toast" role="status" hidden></output>
+</body>
+</html>

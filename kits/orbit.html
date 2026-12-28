@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{TITLE}}</title>
+<style>
+:root{--accent:{{ACCENT}}}
+*{box-sizing:border-box}
+body{margin:0;background:#0b0925;color:white;font:700 15px monospace;overflow:hidden;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+header{position:absolute;inset:4vmin 5vmin auto;display:flex;align-items:center;gap:5vw;pointer-events:none;font-size:clamp(14px,3.5vmin,24px);text-shadow:0 2px #180e36}
+small{display:block;color:var(--accent);font:700 11px monospace;letter-spacing:.2em;margin-bottom:3px}
+button{cursor:pointer;border:none;color:#121034;background:var(--accent);font:900 16px system-ui;padding:11px 34px;box-shadow:0 5px 0 #4369b5,0 9px 0 #0f0d2a;clip-path:polygon(0 6px,6px 6px,6px 0,100% 0,100% 100%,0 100%)}
+button:hover{filter:brightness(1.15)}
+button:active{transform:translateY(3px)}
+#pause{pointer-events:auto;margin-left:auto;padding:8px 14px;font-size:14px}
+section{position:absolute;top:38%;transform:translateY(-50%);width:100%;text-align:center;text-shadow:0 2px 3px #070426}
+h1{font:1000 clamp(24px,10vmin,102px)/1.2 system-ui;letter-spacing:.02em;transform:skew(-8deg);margin:.13em auto .25em;max-width:88%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#eefffd;text-shadow:0 .05em var(--accent),0 .11em #392d83,0 .16em #e34793,0 .2em #1b1038}
+b{color:var(--accent);letter-spacing:.35em;font-size:clamp(10px,2.5vmin,17px)}
+p{margin:2.8vh 0;letter-spacing:.05em;font-size:clamp(12px,2.6vmin,16px)}
+@media(max-height:400px){section{top:46%}h1{font-size:8vh}p{margin:8px}button{padding:6px 24px}}
+</style>
+</head>
+<body>
+<canvas aria-label="拖动星舰，避开陨石"></canvas>
+<header><div><small>得分</small><span id="score">000000</span></div><div><small>最高</small><span id="best">000000</span></div><button id="pause" hidden>暂停</button></header>
+<section>
+<b>✦ ORBIT ARCADE ✦</b>
+<h1>{{TITLE}}</h1>
+<p>方向键或拖动星舰，避开陨石</p>
+<button id="go">开始游戏</button>
+</section>
+<script>
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
+const sky=document.createElement('canvas'),g=sky.getContext('2d')
+const panel=document.querySelector('section'),go=document.querySelector('#go'),pause=document.querySelector('#pause')
+const score=document.querySelector('#score'),best=document.querySelector('#best')
+const accent=getComputedStyle(document.documentElement).getPropertyValue('--accent')
+const keys=new Set(),stars=Array.from({length:105},()=>[Math.random(),Math.random(),.4+Math.random()*1.7])
+let w,h,s,x,y,target,mode='intro',elapsed=0,high=0,rocks=[],cooldown=0,last=0
+function resize(){
+  const nx=w?x/w:.5,ny=h?y/h:.77
+  w=canvas.width=innerWidth;h=canvas.height=innerHeight
+  x=nx*w;y=ny*h;target=null
+  s=Math.max(1.25,Math.min(w,h)/170)
+  const a=sky.width=Math.round(w/s),b=sky.height=Math.round(h/s)
+  const gradient=g.createLinearGradient(0,0,0,b)
+  ;['#070821','#181441','#36206f','#ae3681','#180e39'].forEach((c,i)=>gradient.addColorStop(i/4,c))
+  g.fillStyle=gradient;g.fillRect(0,0,a,b)
+  const r=31
+  for(let j=-r;j<r;j++){
+    if(j>0&&j%5<j/10)continue
+    const span=Math.round(Math.sqrt(r*r-j*j))
+    g.fillStyle='hsl('+(12-j)+' 100% 68%)';g.fillRect(Math.round(a*.8)-span,Math.round(b*.74)+j,span*2,1)
+  }
+  ;['#562477','#291856','#100d30'].forEach((color,i)=>{
+    g.fillStyle=color
+    for(let j=0;j<a;j++){
+      let z=Math.round(b*(.76+i*.065)+7*Math.sin(j*.07+i)+3*Math.cos(j*.2)+Math.random()*2)
+      g.fillRect(j,z,1,b-z)
+    }
+  })
+  ctx.imageSmoothingEnabled=false
+  if(mode==='intro')rocks=[[.17,.65,9],[.84,.2,7],[.11,.24,4],[.9,.56,5]].map(([u,v,r])=>({x:u*w,y:v*h,r,vx:0}))
+  else rocks=[]
+}
+const ship=['      a      ','      w      ','     awa     ','     awa     ','    awbwa    ','  a awbwa a  ','  wawbbbwaw  ',' awwaabaawwa ','awwbwwwwwbwwa','abbaabbbaabba','a  p     p  a']
+const rock=['    fff    ','  ffoooof  ',' foorooorf ',' forrrddro ','forordddrrf','fordorrooro','orrddrrdrrr',' orrrrrrdr ',' ordrrddrr ','  rdddddr  ','    rrr    ']
+const palette={a:accent,w:'#fff',b:'#4e54d5',p:'#fa57bb',f:'#ffd795',o:'#ff8248',r:'#bf4254',d:'#642c4b'}
+function sprite(p,px,py,k){
+  p.forEach((row,i)=>[...row].forEach((c,j)=>{
+    if(c===' ')return
+    ctx.fillStyle=palette[c]
+    ctx.fillRect(Math.round(px+(j-row.length/2)*k),Math.round(py+(i-p.length/2)*k),Math.ceil(k),Math.ceil(k))
+  }))
+}
+function show(next){
+  mode=next;target=null;keys.clear()
+  pause.hidden=next!=='play';panel.hidden=!pause.hidden
+  if(next==='play')return
+  const over=next==='over'
+  panel.querySelector('p').textContent=over?'星舰坠毁 · 得分 '+Math.floor(elapsed*10):'已暂停 · 方向键或拖动移动'
+  go.textContent=over?'再玩一次':'继续游戏'
+}
+function toggle(){
+  if(mode==='play')return show('paused')
+  if(mode!=='paused'){elapsed=0;rocks=[];cooldown=.2;x=w/2;y=h*.77;score.textContent='000000'}
+  show('play')
+}
+go.onclick=pause.onclick=toggle
+onkeydown=e=>{
+  if(!['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','KeyW','KeyA','KeyS','KeyD','Space','Escape'].includes(e.code))return
+  e.preventDefault()
+  if(e.code==='Space'||e.code==='Escape'){
+    if(!e.repeat&&(e.code==='Space'||mode==='play'))toggle()
+  }else{keys.add(e.code);target=null}
+}
+onkeyup=e=>keys.delete(e.code)
+onblur=()=>{if(mode==='play')show('paused')}
+canvas.onpointerdown=e=>{
+  if(mode!=='play')return
+  canvas.setPointerCapture(e.pointerId)
+  target=[e.clientX,e.clientY]
+}
+canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId)&&mode==='play')target=[e.clientX,e.clientY]}
+const held=(a,b)=>Number(keys.has('Arrow'+a)||keys.has('Key'+b))
+function update(dt){
+  elapsed+=dt;cooldown-=dt
+  const points=Math.floor(elapsed*10)
+  score.textContent=String(points).padStart(6,'0')
+  if(points>high){high=points;best.textContent=score.textContent}
+  const dx=target?target[0]-x:held('Right','D')-held('Left','A')
+  const dy=target?target[1]-y:held('Down','S')-held('Up','W')
+  const step=dt*Math.max(w,h)*.88/Math.max(Math.hypot(dx,dy),1)
+  const speed=target?Math.min(1,step):step
+  x=Math.max(7*s,Math.min(w-7*s,x+dx*speed))
+  y=Math.max(7*s,Math.min(h-7*s,y+dy*speed))
+  if(cooldown<=0){
+    rocks.push({x:Math.random()*w,y:-10*s,r:4+Math.random()*6,vx:(Math.random()-.5)*s*24})
+    cooldown=Math.max(.17,.54-elapsed*.009)*Math.min(1,h/w)
+  }
+  rocks=rocks.filter(o=>o.y<h+10*s)
+  for(const o of rocks){
+    o.y+=dt*h*(.34+Math.min(.53,elapsed*.01)+o.r*.016)
+    o.x+=o.vx*dt
+    if(Math.hypot(o.x-x,o.y-y)<(o.r*.86+4)*s)return show('over')
+  }
+}
+function frame(now){
+  const dt=Math.min((now-last)/1000,.04);last=now
+  if(mode==='play')update(dt)
+  ctx.drawImage(sky,0,0,w,h)
+  for(const a of stars){
+    if(mode==='play'||mode==='intro')a[1]=(a[1]+dt*a[2]*.048)%1
+    ctx.fillStyle=a[2]>1.7?accent:'#d9cdff8a'
+    ctx.fillRect(a[0]*w,a[1]*h,a[2],a[2]*(mode==='play'?3:1))
+  }
+  for(const o of rocks)sprite(rock,o.x,o.y,o.r*s/5.5)
+  const k=s*(mode==='intro'?1.7:1),thrust=mode==='paused'?3:4+Math.sin(now*.031)
+  for(const side of [-1,1]){
+    ctx.fillStyle='#ff5aa1';ctx.fillRect(x+(side*3-1)*k,y+5*k,2*k,thrust*k)
+    ctx.fillStyle='#ffe690';ctx.fillRect(x+(side*3-.5)*k,y+5*k,k,(thrust-1)*k)
+  }
+  sprite(ship,x,y,k)
+  requestAnimationFrame(frame)
+}
+onresize=resize;resize();requestAnimationFrame(frame)
+</script>
+</body>
+</html>
